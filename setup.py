@@ -35,6 +35,7 @@ with open(os.path.join(here,"README.md"), "r", encoding="utf-8") as fh:
         long_description)
 
 required_modules = [
+    "appdirs >= 1.4.4",
     "click >= 7.1.2",
     "click-aliases == 1.0.1",
     "psutil >= 5.8.0",
