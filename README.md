@@ -33,9 +33,11 @@ Define environment variables to override the default command line tools used by 
 
 - **`DISCOTOOL_SERIALTOOL`**: command to connect to the REPL (tio, picocom, etc.), adds the port at the end or replaces `{port}` if present. 
 	- on windows `{portnum}` is the `6` in `COM6`, required by TeraTerm.
+	- `{portname}` is the serial port's filename, sanitized for use as a session name.
 	- default values, using the first one found:
 		- **TeraTermPro**, **PuTTY** on Windows.
 		- **tio**, **screen** on linux/mac.
+		- Screen sessions are named after the serial port, so another `discotool repl` can attach to an active session.
 - **`DISCOTOOL_CIRCUP`**: (`circup`) command to call circup (`pip install` it for the default).
 - **`DISCOTOOL_NOCOLOR`**: disables colors in the output if it evaluates to True.
 

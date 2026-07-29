@@ -33,7 +33,7 @@ DEFAULT_WINDOWS_SERIAL_TOOLS = {
 """List of serial tool configurations to try on windows"""
 DEFAULT_UNIX_SERIAL_TOOLS = {
 	"tio": "tio -b 115200 {port}",
-	"screen": "screen {port} 115200",
+	"screen": "screen -xRR -S discotool-{portname} {port} 115200",
 }
 """List of serial tool configurations to try on unix systems"""
 conf = {
@@ -190,9 +190,15 @@ def tree_clean(root, force=False):
 # connect to port
 def connect_to_port(device, port):
 	device_name = device['name']
-	if "{port}" in conf['SERIALTOOL'] or "{portnum}" in conf['SERIALTOOL']:
+	if any(placeholder in conf['SERIALTOOL']
+			for placeholder in ("{port}", "{portnum}", "{portname}")):
 		portnum = re.sub("[^0-9]", "", port)
-		command = conf['SERIALTOOL'].format(port=port, portnum=portnum)
+		portname = re.sub("[^A-Za-z0-9_.-]", "-", os.path.basename(port))
+		command = conf['SERIALTOOL'].format(
+			port=port,
+			portnum=portnum,
+			portname=portname,
+		)
 	else:
 		command = conf['SERIALTOOL'] + " " + port
 	echo(f"- Connecting to {device_name} ".ljust(conf['LINE_LENGTH'],"-"), fg="cyan", bold=True)
