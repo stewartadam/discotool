@@ -8,6 +8,7 @@ from click_aliases import ClickAliasedGroup
 import json
 import os
 import re
+import serial
 import shutil
 import subprocess
 import sys
@@ -200,6 +201,21 @@ def connect_to_port(device, port):
 	subprocess.run(command, shell=True)
 
 
+def get_repl_port(device):
+	ports = device['ports']
+	if len(ports) == 0:
+		return None
+	potential_ports = [port for port in ports
+		if port_is_repl(port['iface'])]
+	if len(potential_ports) > 0:
+		return potential_ports[0]['dev']
+	return ports[0]['dev']
+
+
+def reset_to_uf2(port):
+	serial.Serial(port, 1200).close()
+
+
 @click.group(invoke_without_command=True, cls=ClickAliasedGroup)
 @click.option(
 	"--auto", "-a",
@@ -358,21 +374,43 @@ def repl(ctx):
 	if len(selectedDevices) == 0:
 		echo("No device selected.", fg="magenta")
 	for device in selectedDevices:
-		if len(device['ports']) == 0:
+		port = get_repl_port(device)
+		if port is None:
 			# echo(f"No serial port found ({device_name})", fg="red")
 			continue
-		if len(device['ports']) == 1:
-			port = device['ports'][0]
-		else:
-			potential_ports = [pp for pp in device['ports']
-				if port_is_repl(pp['iface'])]
-			if len(potential_ports) == 0:
-				port = device['ports'][0]
-			else:
-				port = potential_ports[0]
-		port = port['dev']
 		connect_to_port(device, port)
 		echo("Leaving REPL.", fg="cyan")
+
+
+@main.command()
+@click.pass_context
+def uf2(ctx):
+	"""
+	Reset selected devices into their UF2 bootloader.
+	"""
+	selectedDevices = ctx.obj["selectedDevices"]
+	failures = []
+	if len(selectedDevices) == 0:
+		echo("No device selected.", fg="magenta")
+	for device in selectedDevices:
+		port = get_repl_port(device)
+		if port is None:
+			message = f"No serial port found ({device['name']})."
+			echo(message, fg="red")
+			failures.append(message)
+			continue
+		echo(f"Resetting {device['name']} into its UF2 bootloader ({port}).",
+			fg="cyan")
+		try:
+			reset_to_uf2(port)
+		except (OSError, serial.SerialException) as error:
+			message = f"Could not reset {device['name']} on {port}: {error}"
+			echo(message, fg="red")
+			failures.append(message)
+	if len(failures) > 0:
+		raise click.ClickException(
+			f"Failed to reset {len(failures)} device(s) into UF2 mode."
+		)
 
 
 @main.command()
