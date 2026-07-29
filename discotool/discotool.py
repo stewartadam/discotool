@@ -13,6 +13,12 @@ import subprocess
 import sys
 import time
 import traceback
+
+try:
+	import termios
+except ImportError:
+	termios = None
+
 from . import usbinfos
 from .usbinfos import port_is_repl, port_is_data
 
@@ -197,7 +203,22 @@ def connect_to_port(device, port):
 		command = conf['SERIALTOOL'] + " " + port
 	echo(f"- Connecting to {device_name} ".ljust(conf['LINE_LENGTH'],"-"), fg="cyan", bold=True)
 	echo("> "+command, fg="cyan", bold=True)
-	subprocess.run(command, shell=True)
+	terminal = None
+	if termios is not None:
+		try:
+			stdin_fd = sys.stdin.fileno()
+			terminal = (stdin_fd, termios.tcgetattr(stdin_fd))
+		except (AttributeError, OSError, ValueError, termios.error):
+			pass
+	try:
+		subprocess.run(command, shell=True)
+	finally:
+		if terminal is not None:
+			stdin_fd, settings = terminal
+			try:
+				termios.tcsetattr(stdin_fd, termios.TCSADRAIN, settings)
+			except (OSError, termios.error):
+				pass
 
 
 @click.group(invoke_without_command=True, cls=ClickAliasedGroup)
